@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PFP Flag – put a flag on your profile picture</title>
+<meta name="description" content="Overlay any flag or your own image on your profile picture and crop it to a perfect square. Everything happens in your browser – your photo never leaves your device.">
+<meta name="theme-color" content="#ece6ff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#editor">Skip to editor</a>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="PFP Flag home">
+    <span class="brand-badge clay-blob"><i data-icon="flag"></i></span>
+    <span class="brand-name">PFP Flag</span>
+  </a>
+  <nav class="top-nav" aria-label="Site">
+    <a href="privacy.html" class="chip-link"><i data-icon="shield-check"></i><span>Privacy</span></a>
+    <a href="terms.html" class="chip-link"><i data-icon="file-text"></i><span>Terms</span></a>
+    <button id="themeBtn" class="icon-btn clay-btn" type="button" aria-label="Toggle dark mode"><i data-icon="moon"></i></button>
+  </nav>
+</header>
+
+<main id="editor" class="app">
+  <section class="hero">
+    <h1>Wear your flag.<br><span>Crop it square.</span></h1>
+    <p>Add a flag – or any image – on top of your profile picture. Runs 100% in your browser, nothing is uploaded.</p>
+  </section>
+
+  <div class="grid">
+    <!-- ================= PREVIEW ================= -->
+    <section class="card stage-card" aria-label="Preview">
+      <div class="stage" id="stage">
+        <canvas id="canvas" width="640" height="640" tabindex="0" aria-label="Preview of your picture. Drag to move, scroll or pinch to zoom, arrow keys to nudge."></canvas>
+
+        <label class="drop" id="drop" for="fileInput">
+          <span class="drop-icon clay-blob"><i data-icon="upload"></i></span>
+          <strong>Drop your profile picture here</strong>
+          <span>or click to choose · paste with Ctrl/⌘+V</span>
+          <small>PNG, JPG, WebP, GIF, AVIF, SVG</small>
+        </label>
+      </div>
+
+      <div class="stage-bar" id="stageBar" hidden>
+        <div class="seg seg-sm" id="dragTarget" role="radiogroup" aria-label="What dragging moves" hidden>
+          <button type="button" role="radio" data-v="overlay" aria-checked="true"><i data-icon="move"></i>Move overlay</button>
+          <button type="button" role="radio" data-v="photo" aria-checked="false"><i data-icon="image"></i>Move photo</button>
+        </div>
+        <span class="hint" id="dragHint"><i data-icon="move"></i> Drag to reposition · scroll / pinch to zoom</span>
+      </div>
+
+      <input id="fileInput" type="file" accept="image/*" hidden>
+    </section>
+
+    <!-- ================= CONTROLS ================= -->
+    <section class="card panel" aria-label="Controls">
+
+      <!-- 1. Photo -->
+      <div class="step">
+        <h2><span class="num">1</span> Your photo</h2>
+        <div class="row">
+          <button class="btn clay-btn primary" id="pickBtn" type="button"><i data-icon="image-plus"></i><span id="pickLabel">Choose photo</span></button>
+          <button class="btn clay-btn" id="clearBtn" type="button" disabled><i data-icon="trash"></i>Remove</button>
+        </div>
+      </div>
+
+      <!-- 2. Crop -->
+      <div class="step" id="cropStep">
+        <h2><span class="num">2</span> Crop to square <small>1 : 1</small></h2>
+
+        <div class="field">
+          <label for="zoom"><i data-icon="zoom-in"></i>Zoom <output id="zoomOut">100%</output></label>
+          <input type="range" id="zoom" min="100" max="500" value="100" step="1">
+        </div>
+
+        <div class="row wrap">
+          <button class="btn clay-btn sm" id="rotL" type="button" aria-label="Rotate left"><i data-icon="rotate-ccw"></i></button>
+          <button class="btn clay-btn sm" id="rotR" type="button" aria-label="Rotate right"><i data-icon="rotate-cw"></i></button>
+          <button class="btn clay-btn sm" id="flipBtn" type="button" aria-label="Flip horizontally"><i data-icon="move-horizontal"></i></button>
+          <button class="btn clay-btn sm" id="centerBtn" type="button"><i data-icon="undo-2"></i>Reset crop</button>
+        </div>
+
+        <div class="field">
+          <span class="lbl">Shape</span>
+          <div class="seg" id="shape" role="radiogroup" aria-label="Output shape">
+            <button type="button" role="radio" data-v="square" aria-checked="true"><i data-icon="square"></i>Square</button>
+            <button type="button" role="radio" data-v="round" aria-checked="false"><i data-icon="circle"></i>Circle</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Overlay -->
+      <div class="step" id="overlayStep">
+        <h2><span class="num">3</span> Overlay</h2>
+        <div class="seg seg-3" id="mode" role="radiogroup" aria-label="Overlay mode">
+          <button type="button" role="radio" data-v="flag" aria-checked="true"><i data-icon="flag"></i>Flag</button>
+          <button type="button" role="radio" data-v="custom" aria-checked="false"><i data-icon="sparkles"></i>Custom</button>
+          <button type="button" role="radio" data-v="none" aria-checked="false"><i data-icon="x"></i>None</button>
+        </div>
+
+        <!-- Flag mode -->
+        <div id="flagPane" class="pane">
+          <div class="search clay-inset">
+            <i data-icon="search"></i>
+            <input id="flagSearch" type="search" placeholder="Search 280+ flags…" autocomplete="off" spellcheck="false" aria-label="Search flags">
+          </div>
+          <div class="chips" id="flagFilter" role="radiogroup" aria-label="Flag category">
+            <button type="button" role="radio" class="chip" data-v="all" aria-checked="true">All</button>
+            <button type="button" role="radio" class="chip" data-v="pride" aria-checked="false">Pride</button>
+            <button type="button" role="radio" class="chip" data-v="country" aria-checked="false">Countries</button>
+            <button type="button" role="radio" class="chip" data-v="region" aria-checked="false">Regions</button>
+          </div>
+          <div class="flag-grid clay-inset" id="flagGrid" role="listbox" aria-label="Flags" tabindex="-1"></div>
+          <p class="selected" id="flagName" aria-live="polite">Pick a flag</p>
+
+          <div class="field">
+            <span class="lbl">Style</span>
+            <div class="styles" id="flagStyle" role="radiogroup" aria-label="Flag style">
+              <button type="button" role="radio" data-v="overlay" aria-checked="true" title="Tint the whole picture"><span class="sw sw-overlay"></span>Overlay</button>
+              <button type="button" role="radio" data-v="ring" aria-checked="false" title="Ring around the picture"><span class="sw sw-ring"></span>Ring</button>
+              <button type="button" role="radio" data-v="half" aria-checked="false" title="Left half"><span class="sw sw-half"></span>Half</button>
+              <button type="button" role="radio" data-v="diag" aria-checked="false" title="Diagonal corner"><span class="sw sw-diag"></span>Diagonal</button>
+              <button type="button" role="radio" data-v="band" aria-checked="false" title="Bottom band"><span class="sw sw-band"></span>Banner</button>
+            </div>
+          </div>
+
+          <div class="field" id="flagOpacityField">
+            <label for="flagOpacity"><i data-icon="eye"></i>Opacity <output id="flagOpacityOut">50%</output></label>
+            <input type="range" id="flagOpacity" min="5" max="100" value="50">
+          </div>
+          <div class="field" id="flagRingField" hidden>
+            <label for="flagRing"><i data-icon="circle"></i>Ring thickness <output id="flagRingOut">12%</output></label>
+            <input type="range" id="flagRing" min="3" max="30" value="12">
+          </div>
+          <div class="field" id="flagSizeField" hidden>
+            <label for="flagSize"><i data-icon="scale"></i>Size <output id="flagSizeOut">50%</output></label>
+            <input type="range" id="flagSize" min="10" max="90" value="50">
+          </div>
+
+          <div class="row wrap">
+            <div class="seg seg-sm" id="flagFit" role="radiogroup" aria-label="Flag fit">
+              <button type="button" role="radio" data-v="cut" aria-checked="true" title="Flag designed for squares (best for emblems)">Square cut</button>
+              <button type="button" role="radio" data-v="stretch" aria-checked="false" title="Whole flag squeezed into a square">Full flag</button>
+            </div>
+            <button class="btn clay-btn sm" id="flagFlip" type="button" aria-pressed="false"><i data-icon="move-horizontal"></i>Flip</button>
+          </div>
+          <div class="field">
+            <label for="flagBlend">Blend</label>
+            <select id="flagBlend" class="clay-select">
+              <option value="source-over">Normal</option>
+              <option value="multiply">Multiply</option>
+              <option value="overlay">Overlay</option>
+              <option value="soft-light">Soft light</option>
+              <option value="color">Color</option>
+              <option value="screen">Screen</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Custom mode -->
+        <div id="customPane" class="pane" hidden>
+          <label class="drop-mini clay-inset" id="customDrop" for="overlayInput">
+            <i data-icon="image-plus"></i>
+            <span><strong id="customLabel">Add an overlay image</strong><small>PNG with transparency works best</small></span>
+          </label>
+          <input id="overlayInput" type="file" accept="image/*" hidden>
+
+          <div id="customControls" hidden>
+            <div class="row wrap presets" role="group" aria-label="Quick placement">
+              <button class="btn clay-btn sm" data-preset="cover" type="button">Fill</button>
+              <button class="btn clay-btn sm" data-preset="fit" type="button">Fit</button>
+              <button class="btn clay-btn sm" data-preset="tl" type="button" aria-label="Badge top-left">↖</button>
+              <button class="btn clay-btn sm" data-preset="tr" type="button" aria-label="Badge top-right">↗</button>
+              <button class="btn clay-btn sm" data-preset="bl" type="button" aria-label="Badge bottom-left">↙</button>
+              <button class="btn clay-btn sm" data-preset="br" type="button" aria-label="Badge bottom-right">↘</button>
+            </div>
+            <div class="field">
+              <label for="ovScale"><i data-icon="scale"></i>Size <output id="ovScaleOut">100%</output></label>
+              <input type="range" id="ovScale" min="5" max="300" value="100">
+            </div>
+            <div class="field">
+              <label for="ovRot"><i data-icon="rotate-cw"></i>Rotate <output id="ovRotOut">0°</output></label>
+              <input type="range" id="ovRot" min="-180" max="180" value="0">
+            </div>
+            <div class="field">
+              <label for="ovOpacity"><i data-icon="eye"></i>Opacity <output id="ovOpacityOut">100%</output></label>
+              <input type="range" id="ovOpacity" min="5" max="100" value="100">
+            </div>
+            <div class="row wrap">
+              <select id="ovBlend" class="clay-select" aria-label="Blend mode">
+                <option value="source-over">Normal</option>
+                <option value="multiply">Multiply</option>
+                <option value="overlay">Overlay</option>
+                <option value="soft-light">Soft light</option>
+                <option value="screen">Screen</option>
+              </select>
+              <button class="btn clay-btn sm" id="ovFlip" type="button" aria-pressed="false"><i data-icon="move-horizontal"></i>Flip</button>
+              <button class="btn clay-btn sm" id="ovRemove" type="button"><i data-icon="trash"></i>Remove</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Export -->
+      <div class="step">
+        <h2><span class="num">4</span> Save</h2>
+        <div class="row wrap">
+          <div class="field grow">
+            <label for="expSize">Size</label>
+            <select id="expSize" class="clay-select">
+              <option value="512">512 × 512</option>
+              <option value="1024" selected>1024 × 1024</option>
+              <option value="2048">2048 × 2048</option>
+              <option value="native">Original quality</option>
+            </select>
+          </div>
+          <div class="field grow">
+            <label for="expFmt">Format</label>
+            <select id="expFmt" class="clay-select">
+              <option value="image/png" selected>PNG</option>
+              <option value="image/jpeg">JPG</option>
+              <option value="image/webp">WebP</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn clay-btn primary grow" id="dlBtn" type="button" disabled><i data-icon="download"></i>Download</button>
+          <button class="btn clay-btn" id="copyBtn" type="button" disabled><i data-icon="copy"></i>Copy</button>
+        </div>
+        <p class="note"><i data-icon="lock"></i> Your picture is processed on your device and is never uploaded. Saved files don't carry the original's EXIF/location data.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <p>
+    Made with <i data-icon="heart"></i> · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> ·
+    <a href="https://github.com/notoutsideitrains/pfpflag" rel="noopener">Source</a>
+  </p>
+  <p class="small">Icons: <a href="https://github.com/kubai087/kubai-icons" rel="noopener">Kubai Icons</a> (MIT) · Flags: <a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a> (MIT) · Not affiliated with any social network.</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/js/icons.js"></script>
+<script src="assets/js/flag-data.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
